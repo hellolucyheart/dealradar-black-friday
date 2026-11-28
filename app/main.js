@@ -24,39 +24,42 @@ function paintBoard() {
 function wireControls() {
   const grid = document.getElementById("grid");
   const count = document.getElementById("count");
+  const search = document.getElementById("q");
   const refresh = () => {
     const shown = applyFilters(deals, state, math);
     grid.innerHTML = gridHtml(shown);
     count.textContent = `${shown.length} of ${deals.length} deals shown`;
     history.replaceState(null, "", hashForState(state));
   };
-  const search = document.getElementById("q");
+  // Mark the controls that match the state without rebuilding them: a chip or sort change used to
+  // re-render the whole board, which threw away the search box and its keyboard focus mid-typing.
+  // Now only the grid is re-drawn and the chips are re-marked in place, so a shopper can tap a
+  // category and keep typing in the search box.
+  const syncControls = () => {
+    app.querySelectorAll("[data-cat]").forEach((b) => b.classList.toggle("chip-on", b.dataset.cat === state.category));
+    app.querySelectorAll("[data-store]").forEach((b) => b.classList.toggle("chip-on", b.dataset.store === state.store));
+    app.querySelectorAll("[data-min]").forEach((b) => b.classList.toggle("chip-on", Number(b.dataset.min) === state.min));
+    document.getElementById("sort").value = state.sort;
+  };
+  const applyAndRefresh = (patch) => {
+    state = { ...state, ...patch };
+    syncControls();
+    refresh();
+  };
   search.addEventListener("input", () => {
     state = { ...state, q: search.value };
     refresh();
   });
   app.querySelectorAll("[data-cat]").forEach((button) =>
-    button.addEventListener("click", () => {
-      state = { ...state, category: button.dataset.cat };
-      paintBoard();
-    }),
+    button.addEventListener("click", () => applyAndRefresh({ category: button.dataset.cat })),
   );
   app.querySelectorAll("[data-store]").forEach((button) =>
-    button.addEventListener("click", () => {
-      state = { ...state, store: button.dataset.store };
-      paintBoard();
-    }),
+    button.addEventListener("click", () => applyAndRefresh({ store: button.dataset.store })),
   );
   app.querySelectorAll("[data-min]").forEach((button) =>
-    button.addEventListener("click", () => {
-      state = { ...state, min: Number(button.dataset.min) };
-      paintBoard();
-    }),
+    button.addEventListener("click", () => applyAndRefresh({ min: Number(button.dataset.min) })),
   );
-  document.getElementById("sort").addEventListener("change", (event) => {
-    state = { ...state, sort: event.target.value };
-    paintBoard();
-  });
+  document.getElementById("sort").addEventListener("change", (event) => applyAndRefresh({ sort: event.target.value }));
 }
 
 function render() {
